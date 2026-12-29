@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心记 · 智能日记</title>
+<style>
+  :root{
+    --bg:#f7f3ec; --card:#fffdf8; --ink:#3d342b; --sub:#8a7d6d;
+    --accent:#c97b5a; --accent2:#7d9b76; --line:#e8dfd2; --hl:#f3e8d8;
+    --shadow:0 6px 24px rgba(90,70,40,.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:20px 20px 80px;}
+
+  /* 顶栏 */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 4px 18px;
+  }
+  .logo{font-size:24px; font-weight:700; letter-spacing:2px;}
+  .logo span{color:var(--accent);}
+  .today-pill{
+    background:var(--card); border:1px solid var(--line); border-radius:999px;
+    padding:6px 14px; font-size:13px; color:var(--sub); box-shadow:var(--shadow);
+  }
+
+  /* 统计条 */
+  .stats{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px;
+  }
+  .stat{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .stat b{font-size:22px; display:block;}
+  .stat small{color:var(--sub); font-size:12px;}
+
+  /* 主体两栏 */
+  .main{display:grid; grid-template-columns:1.15fr .85fr; gap:16px;}
+  @media(max-width:860px){ .main{grid-template-columns:1fr;} .stats{grid-template-columns:repeat(2,1fr);} }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:18px; box-shadow:var(--shadow);
+  }
+  .card h2{font-size:15px; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .card h2 .dot{width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block;}
+
+  /* 编辑器 */
+  .meta-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;}
+  .chip{
+    border:1px solid var(--line); background:var(--bg); border-radius:999px;
+    padding:6px 12px; font-size:13px; cursor:pointer; user-select:none; transition:.15s;
+  }
+  .chip.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  #editor{
+    width:100%; min-height:220px; resize:vertical; border:1px solid var(--line);
+    border-radius:12px; padding:12px; font-size:15px; line-height:1.8; background:#fff;
+    font-family:inherit; color:var(--ink);
+  }
+  #editor:focus{outline:none; border-color:var(--accent);}
+  .editor-foot{display:flex; justify-content:space-between; align-items:center; margin-top:10px;}
+  .word-count{font-size:12px; color:var(--sub);}
+  .btn{
+    border:none; border-radius:10px; padding:10px 22px; font-size:14px; cursor:pointer;
+    background:var(--accent); color:#fff; font-weight:600; transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.08);}
+  .btn.ghost{background:var(--bg); color:var(--ink); border:1px solid var(--line); font-weight:500;}
+
+  /* AI 面板 */
+  .ai-panel{margin-top:16px;}
+  .ai-out{
+    background:linear-gradient(180deg,#fbf6ee,#f7efe2); border:1px solid var(--line);
+    border-radius:12px; padding:14px; font-size:14px; line-height:1.9; white-space:pre-wrap;
+  }
+  .ai-out .empty{color:var(--sub);}
+  .tagline{display:inline-block; background:var(--hl); color:var(--accent); border-radius:6px; padding:1px 8px; margin:2px 4px 2px 0; font-size:12px;}
+  .mood-badge{font-weight:700;}
+
+  /* 日记列表 */
+  .diary-item{
+    border-bottom:1px dashed var(--line); padding:12px 4px; cursor:pointer; transition:.15s;
+  }
+  .diary-item:hover{background:var(--hl); border-radius:8px; padding-left:10px;}
+  .diary-item .d-head{display:flex; justify-content:space-between; font-size:13px; color:var(--sub);}
+  .diary-item .d-snip{font-size:14px; margin-top:6px; line-height:1.6; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .diary-item .d-mood{font-size:12px;}
+
+  /* 日历 */
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:8px;}
+  .cal-head{font-size:11px; color:var(--sub); text-align:center; padding:2px 0;}
+  .cal-day{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    font-size:12px; border-radius:8px; background:var(--bg); color:var(--sub); position:relative;
+  }
+  .cal-day.written{background:var(--accent2); color:#fff; font-weight:600;}
+  .cal-day.written::after{content:""; position:absolute; bottom:3px; width:4px; height:4px; border-radius:50%; background:#fff; opacity:.7;}
+  .cal-day.today{outline:2px solid var(--accent);}
+  .cal-nav{display:flex; justify-content:space-between; align-items:center;}
+  .cal-nav button{border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:2px 10px; cursor:pointer; font-size:13px;}
+
+  /* 查看弹窗 */
+  .modal-mask{
+    position:fixed; inset:0; background:rgba(40,30,20,.45); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .modal-mask.show{display:flex;}
+  .modal{
+    background:var(--card); border-radius:16px; max-width:640px; width:100%;
+    max-height:85vh; overflow:auto; padding:22px; box-shadow:var(--shadow);
+  }
+  .modal .m-head{display:flex; justify-content:space-between; color:var(--sub); font-size:13px; margin-bottom:10px;}
+  .modal .m-body{font-size:15px; line-height:2; white-space:pre-wrap;}
+  .modal .m-close{border:none; background:none; font-size:20px; cursor:pointer; color:var(--sub);}
+
+  /* 提示浮层 */
+  .toast{
+    position:fixed; bottom:30px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 20px; border-radius:999px;
+    font-size:13px; opacity:0; pointer-events:none; transition:.3s; z-index:99;
+  }
+  .toast.show{opacity:1;}
+
+  .actions-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;}
+
+  /* 人格分析 */
+  .persona-section{margin-top:16px;}
+  .radar-wrap{display:flex; justify-content:center; margin:10px 0;}
+  .dim-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
+  .dim{
+    background:var(--bg); border-radius:10px; padding:10px 12px; font-size:13px;
+  }
+  .dim .bar{height:6px; background:var(--line); border-radius:99px; margin-top:6px; overflow:hidden;}
+  .dim .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:99px;}
+  .dim b{font-size:13px;}
+  .dim small{color:var(--sub); display:block; margin-top:2px;}
+  .mbti-badge{
+    display:inline-block; background:var(--accent); color:#fff; border-radius:10px;
+    padding:4px 14px; font-size:16px; font-weight:700; letter-spacing:2px;
+  }
+  .honest-note{font-size:12px; color:var(--sub); background:var(--hl); border-radius:8px; padding:8px 10px; margin-top:10px; line-height:1.6;}
+  .insight-list{margin-top:10px; font-size:13px; line-height:2;}
+  .insight-list li{margin-left:18px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">心记<span>·</span>智能日记</div>
+    <div class="today-pill" id="todayPill"></div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><b id="statTotal">0</b><small>累计日记（篇）</small></div>
+    <div class="stat"><b id="statStreak">0</b><small>连续写作（天）</small></div>
+    <div class="stat"><b id="statWords">0</b><small>累计字数</small></div>
+    <div class="stat"><b id="statMood">—</b><small>近 7 天心情</small></div>
+  </section>
+
+  <div class="main">
+    <!-- 左：写作 + AI -->
+    <div>
+      <div class="card">
+        <h2><span class="dot"></span>今天写点什么</h2>
+        <div class="meta-row" id="moodRow">
+          <span class="chip" data-mood="开心">😊 开心</span>
+          <span class="chip" data-mood="平静">😌 平静</span>
+          <span class="chip" data-mood="难过">😔 难过</span>
+          <span class="chip" data-mood="焦虑">😰 焦虑</span>
+          <span class="chip" data-mood="疲惫">😪 疲惫</span>
+          <span class="chip" data-mood="感恩">🙏 感恩</span>
+        </div>
+        <textarea id="editor" placeholder="今天发生了什么？感受如何？想对自己说的话……"></textarea>
+        <div class="editor-foot">
+          <span class="word-count" id="wordCount">0 字</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn ghost" id="btnClear">清空</button>
+            <button class="btn" id="btnSave">保存并获得总结 ✨</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card ai-panel">
+        <h2>
+          <span class="dot" style="background:var(--accent2)"></span>AI 总结 &amp; 指导
+          <button class="btn ghost" id="btnRefreshAnalysis" style="float:right;padding:4px 10px;font-size:12px;">🔄 重新分析</button>
+        </h2>
+        <div class="ai-out" id="aiOut"><span class="empty">保存一篇日记后，这里会生成今日总结、情绪解读与给你的建议。</span></div>
+      </div>
+    </div>
+
+    <!-- 右：日历 + 列表 -->
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <h2><span class="dot"></span>写作日历</h2>
+        <div class="cal-nav">
+          <button id="calPrev">‹</button>
+          <b id="calTitle"></b>
+          <button id="calNext">›</button>
+        </div>
+        <div class="cal-grid" id="calHead"></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="dot"></span>过往日记</h2>
+        <div id="diaryList"></div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn ghost" id="btnExport">导出数据</button>
+        <button class="btn ghost" id="btnImport">导入数据</button>
+        <button class="btn ghost" id="btnWeekly">生成周报</button>
+        <button class="btn" id="btnPersona" style="background:var(--accent2);">🧠 深度分析我这个人</button>
+        <button class="btn ghost" id="btnSettings">⚙️ AI 设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 查看弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="m-head">
+      <span id="mDate"></span>
+      <button class="m-close" id="mClose">×</button>
+    </div>
+    <div class="m-body" id="mBody"></div>
+    <div class="actions-row" id="mAi" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据层 ============ */
+const KEY='xinji_diary_v1';
+let entries=[];           // {date:'YYYY-MM-DD', mood, text, ts, ai}
+try{ entries=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ entries=[]; }
+
+// 原生桥接（桌面 app 用）
+const isNative = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge;
+
+function save(){
+  // 1. 先写 localStorage（兜底）
+  localStorage.setItem(KEY, JSON.stringify(entries));
+  // 2. 再通知原生层写文件（桌面 app）
+  if(isNative){
+    window.webkit.messageHandlers.nativeBridge.postMessage('SAVE:'+JSON.stringify(entries));
+  }
+}
+
+// 原生启动时注入本地数据
+window.__loadNativeData = function(jsonStr){
+  try{
+    const data = JSON.parse(jsonStr);
+    if(Array.isArray(data) && data.length > entries.length){
+      entries = data;
+      localStorage.setItem(KEY, JSON.stringify(entries));
+      renderAll();
+    }
+  }catch(e){ /* 解析失败就保持 localStorage 的数据 */ }
+};
+window.__nativeSaved = function(){
+  toast('已保存到本地文件 ✔');
+};
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+/* ============ 工具 ============ */
+const $=id=>document.getElementById(id);
+function toast(t){
+  const el=$('toast'); el.textContent=t; el.classList.add('show');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+/* ============ 情绪 / 主题词典（本地 AI 引擎） ============ */
+const MOOD_LEXICON={
+  '开心':['开心','快乐','高兴','兴奋','愉快','幸福','爽','得意','满足','期待','笑'],
+  '平静':['平静','安静','踏实','放松','悠闲','日常','普通','还行'],
+  '难过':['难过','伤心','失落','沮丧','委屈','哭','孤独','寂寞','失望','可惜'],
+  '焦虑':['焦虑','紧张','担心','压力','慌','害怕','恐惧','迷茫','烦躁','不安'],
+  '疲惫':['累','疲惫','困','忙','疲惫不堪','没时间','透支','熬夜'],
+  '感恩':['感谢','感恩','幸运','温暖','幸福','爱','谢谢','美好','感动']
+};
+const TOPIC_LEXICON=[
+  ['工作/学习',['工作','加班','项目','会议','老板','同事','学习','考试','课','作业','代码','汇报','deadline','任务']],
+  ['人际关系',['朋友','家人','父母','爸妈','孩子','对象','恋爱','吵架','关系','聊天','聚会','约','闺蜜','兄弟','老公','老婆','男友','女友']],
+  ['身体/健康',['头疼','失眠','运动','跑步','健身','感冒','生病','睡眠','吃饭','胃']],
+  ['生活日常',['吃饭','睡','逛','买','家务','猫','狗','宠物','咖啡','奶茶','电影','剧','旅行','回家']],
+  ['情绪内耗',['想','思考','觉得','其实','可能','迷茫','不知道','反思','意义','担心','纠结']]
+];
+
+/* ====== CBT 认知扭曲词典（专业心理框架） ====== */
+const CBT_DISTORTIONS=[
+  {name:'非黑即白', desc:'要么完美要么失败，没有中间地带', words:['总是','从不','永远','一点都不','完全','彻底','根本','全部','所有','再也不']},
+  {name:'灾难化', desc:'把事情往最坏的方向想', words:['完蛋','糟了','完了','一切都毁','没希望','不可能','死定','彻底完']},
+  {name:'过度概括', desc:'一次失败就认为永远失败', words:['总是失败','每次都','从来没','又搞砸','总是这样','改不了','没救']},
+  {name:'心理过滤', desc:'只看到负面，忽略正面', words:['但是','其实还是','只有我','都怪','都怨','凭什么','为什么我']},
+  {name:'读心术', desc:'猜测别人在想什么', words:['他肯定觉得','她一定是','他们看不起','他就是','她故意','他们笑话']},
+  {name:'应该陈述', desc:'用「应该/必须」苛责自己或他人', words:['应该','必须','本应','本该','早就该','不应该','怎能']},
+  {name:'个人化', desc:'把不是自己的错揽到自己身上', words:['都怪我','是我不好','如果不是我','都怨我','我害了']},
+  {name:'情绪推理', desc:'把感受当成事实', words:['我感觉就是','我觉得肯定','一定是','反正我就是']}
+];
+
+/* ====== 人物识别词典 ====== */
+const PERSON_LEXICON=[
+  {role:'伴侣/对象', words:['对象','男友','女友','老公','老婆','男朋友','女朋友','另一半','他','她']},
+  {role:'家人', words:['爸妈','父母','妈妈','爸爸','妈','爸','婆婆','公公','岳父','岳母','爷爷','奶奶','孩子','儿子','女儿']},
+  {role:'朋友', words:['朋友','闺蜜','兄弟','哥们','姐妹']},
+  {role:'同事/领导', words:['同事','老板','领导','上司','下属','客户','组长','经理']}
+];
+
+function analyze(text){
+  // 情绪命中
+  const counts={};
+  for(const [m,words] of Object.entries(MOOD_LEXICON)){
+    counts[m]=0;
+    for(const w of words){ if(text.includes(w)) counts[m]+=w.length; }
+  }
+  let moodGuessed=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+
+  // 主题
+  const topics=[];
+  for(const [name,words] of TOPIC_LEXICON){
+    let hit=0; for(const w of words) if(text.includes(w)) hit++;
+    if(hit>0) topics.push(name);
+  }
+
+  // 摘要
+  const sents=text.split(/[。！？!?.\n]+/).map(s=>s.trim()).filter(s=>s.length>4);
+  const summary=sents.slice(0,3).join('。')+(sents.length>3?'……':'');
+
+  // ====== CBT 认知扭曲检测 ======
+  const distortions=[];
+  for(const d of CBT_DISTORTIONS){
+    let hit=0;
+    const matched=[];
+    for(const w of d.words){
+      if(text.includes(w)){ hit++; matched.push(w); }
+    }
+    if(hit>0) distortions.push({name:d.name, desc:d.desc, matched});
+  }
+
+  // ====== 人物识别 ======
+  const persons=[];
+  for(const p of PERSON_LEXICON){
+    for(const w of p.words){
+      if(text.includes(w)){
+        // 找到包含该人物的句子
+        const sent=sents.find(s=>s.includes(w));
+        persons.push({role:p.role, name:w, context:sent||''});
+        break;
+      }
+    }
+  }
+
+  return {moodGuessed, topics, summary, counts, distortions, persons};
+}
+
+/* ====== 领域专家识别（多专家会诊） ====== */
+const EXPERT_DOMAINS=[
+  {id:'love', name:'情感关系专家', keywords:['对象','男友','女友','老公','老婆','男朋友','女朋友','另一半','恋爱','吵架','分手','暗恋','表白','前任','暧昧','约会','他','她']},
+  {id:'career', name:'职业规划专家', keywords:['工作','加班','老板','同事','领导','上司','客户','项目','汇报','升职','跳槽','辞职','面试','职场','deadline','任务','KPI']},
+  {id:'health', name:'健康管理师', keywords:['失眠','头疼','累','疲惫','生病','感冒','运动','跑步','健身','睡眠','吃饭','胃','熬夜','身体','不舒服','颈椎']},
+  {id:'study', name:'学习成长教练', keywords:['考试','学习','课','作业','读书','复习','考研','考证','英语','技能','成长','迷茫','不知道做什么','未来']},
+  {id:'family', name:'家庭关系顾问', keywords:['爸妈','父母','妈妈','爸爸','孩子','儿子','女儿','婆婆','公公','爷爷','奶奶','回家','家里']},
+  {id:'social', name:'社交沟通教练', keywords:['朋友','闺蜜','兄弟','聚会','约','聊天','孤独','没人','社交','尴尬','融入']}
+];
+
+function detectDomains(text){
+  const hits=[];
+  for(const d of EXPERT_DOMAINS){
+    let score=0;
+    for(const w of d.keywords) if(text.includes(w)) score+=w.length;
+    if(score>0) hits.push({...d, score});
+  }
+  hits.sort((a,b)=>b.score-a.score);
+  return hits; // [{id,name,score}, ...]
+}
+
+function analyze(text){
+  // 情绪命中
+  const counts={};
+  for(const [m,words] of Object.entries(MOOD_LEXICON)){
+    counts[m]=0;
+    for(const w of words){ if(text.includes(w)) counts[m]+=w.length; }
+  }
+  let moodGuessed=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+
+  // 主题
+  const topics=[];
+  for(const [name,words] of TOPIC_LEXICON){
+    let hit=0; for(const w of words) if(text.includes(w)) hit++;
+    if(hit>0) topics.push(name);
+  }
+
+  // 摘要
+  const sents=text.split(/[。！？!?.\n]+/).map(s=>s.trim()).filter(s=>s.length>4);
+  const summary=sents.slice(0,3).join('。')+(sents.length>3?'……':'');
+
+  // CBT 认知扭曲检测
+  const distortions=[];
+  for(const d of CBT_DISTORTIONS){
+    let hit=0;
+    const matched=[];
+    for(const w of d.words){
+      if(text.includes(w)){ hit++; matched.push(w); }
+    }
+    if(hit>0) distortions.push({name:d.name, desc:d.desc, matched});
+  }
+
+  // 人物识别
+  const persons=[];
+  for(const p of PERSON_LEXICON){
+    for(const w of p.words){
+      if(text.includes(w)){
+        const sent=sents.find(s=>s.includes(w));
+        persons.push({role:p.role, name:w, context:sent||''});
+        break;
+      }
+    }
+  }
+
+  // 领域专家识别（新增）
+  const domains=detectDomains(text);
+
+  return {moodGuessed, topics, summary, counts, distortions, persons, domains};
+}
+
+/* ====== 多专家会诊式指导 ====== */
+function advise(entry, allEntries){
+  const tips=[];
+  const {mood, topics, distortions, persons, domains}=entry.ai||{};
+
+  // ---- 1. 开场共情（心理师视角） ----
+  const sents=entry.text.split(/[。！？!?.\n]+/).map(s=>s.trim()).filter(s=>s.length>6);
+  if(sents.length>0){
+    tips.push('🫡 **心理师开场**：你在写「'+sents[0].slice(0,40)+'」—— 先不急着解决问题，我听到了这份感受。');
+  }
+
+  // ---- 2. 按领域调用对应专家 ----
+  const mainDomain = domains && domains[0];
+  if(mainDomain){
+    const d = mainDomain.id;
+    if(d==='love'){
+      tips.push('💕 **情感关系专家**：感情里的困惑往往不是「他/她爱不爱我」，而是「我在这段关系里是否做了自己」。建议你写下三个问题：1）这段关系让我变得更好还是更糟？2）我在害怕失去什么？3）如果我是朋友，我会怎么劝自己？');
+      if(persons && persons.length>0 && persons[0].context){
+        tips.push('💬 **关系观察**：你提到「'+persons[0].context.slice(0,30)+'」—— 这更像是你的感受，还是对方真实的态度？试着把「他让我难受」换成「我因为XX事感到难受」，会更清晰。');
+      }
+    }
+    else if(d==='career'){
+      tips.push('💼 **职业规划专家**：职场困境的核心不是「事情多」，而是「价值感被消耗」。建议：1）列出本周 3 件「有积累」的事和 3 件「纯消耗」的事；2）思考这份工作 1 年后能给你什么；3）如果答案模糊，是时候开始更新简历了。');
+      tips.push('⚡ **压力管理**：加班/催进度时，用「番茄工作法」：25 分钟专注 + 5 分钟休息，先做完最紧急的 1 件，不要一次想全部。');
+    }
+    else if(d==='health'){
+      tips.push('🏥 **健康管理师**：身体是情绪的容器。如果累/失眠/头疼持续超过 1 周，建议：1）今晚 23 点前关手机；2）明天喝够 1.5L 水；3）连续 3 天晚饭后散步 20 分钟。身体好了，情绪才有底气。');
+    }
+    else if(d==='study'){
+      tips.push('📚 **学习成长教练**：迷茫通常是因为「想太多目标，太少行动」。建议：1）不要问「我该做什么」，改问「我下周能开始做什么」；2）选一个最小尝试（30 天）；3）完成比完美重要。');
+    }
+    else if(d==='family'){
+      tips.push('👨‍👩‍👧 **家庭关系顾问**：家人之间的矛盾，往往不是「谁对谁错」，而是「都想用自己的方式爱对方」。建议：1）不要试图说服，先倾听；2）把「你们总是这样」换成「我希望……」；3）如果冲突激烈，先离开现场 10 分钟再回来。');
+    }
+    else if(d==='social'){
+      tips.push('🤝 **社交沟通教练**：孤独感不是因为「朋友少」，而是「连接浅」。建议：1）本周主动约 1 个老朋友聊 30 分钟；2）不要等别人找你；3）接受「不是所有人都要喜欢你」，先找同频的 1-2 个。');
+    }
+  }
+
+  // ---- 3. CBT 认知扭曲剖析（心理师核心技术） ----
+  if(distortions && distortions.length>0){
+    for(const dd of distortions.slice(0,2)){
+      tips.push('🔍 **认知觉察**：你用了「'+dd.matched.join('、')+'」这类表达，属于【'+dd.name+'】（'+dd.desc+'）。心理学上这叫「自动化思维」—— 不是事实，是你的大脑在偷懒。可以问自己：有什么证据支持？有什么证据反对？');
+    }
+  }
+
+  // ---- 4. 情绪调节技术 ----
+  if(mood==='焦虑'||mood==='疲惫'){
+    tips.push('🧘 **情绪调节技术**：试试「4-7-8 呼吸法」：吸气 4 秒、屏息 7 秒、呼气 8 秒，做 4 轮。这能直接激活副交感神经，让身体先冷静。');
+  }else if(mood==='难过'){
+    tips.push('🫂 **情绪允许**：难过不是问题，压抑才是。给自己 10 分钟「允许难过」的时间——不解决、不转移，只是陪它。');
+  }else if(mood==='开心'||mood==='感恩'){
+    tips.push('🌞 **积极强化**：把今天的好事写得越细越好，这会让大脑在未来更容易捕捉积极信号。');
+  }
+
+  // ---- 5. 行动建议（最小一步） ----
+  if(topics && topics.includes('情绪内耗')){
+    tips.push('📋 **最小行动**：内耗时不要想「怎么办」，只想「现在能做的最小一件事」——倒杯水、走 5 分钟、回一条消息。行动是内耗的解药。');
+  }
+
+  // ---- 6. 趋势预警 ----
+  const recent=allEntries.slice(-7);
+  if(recent.length>=3){
+    const bad=recent.filter(e=>['焦虑','难过','疲惫'].includes(e.ai?.mood)).length;
+    if(bad>=3){
+      tips.push('⚠️ **心理预警**：近 7 天有 '+bad+' 天情绪偏低。这不是「矫情」，是心理能量在透支。如果持续 2 周以上，强烈建议找专业心理咨询师聊聊——这不是软弱，是对自己负责。');
+    }
+  }
+
+  // ---- 7. 兜底 ----
+  if(tips.length===0){
+    tips.push('💡 今天的记录已经很有价值。明天试着加一句「这件事让我看到自己什么」，会更深。');
+  }
+  return tips;
+}
+
+/* ============ 渲染统计 ============ */
+function renderStats(){
+  $('statTotal').textContent=entries.length;
+  // 连续天数
+  let streak=0;
+  const dates=new Set(entries.map(e=>e.date));
+  let d=new Date();
+  // 若今天还没写，从昨天开始算
+  if(!dates.has(todayStr())) d.setDate(d.getDate()-1);
+  while(dates.has(fmt(d))){ streak++; d.setDate(d.getDate()-1); }
+  $('statStreak').textContent=streak;
+  $('statWords').textContent=entries.reduce((s,e)=>s+e.text.length,0);
+  // 近 7 天心情
+  const recent=entries.slice(-7).map(e=>e.ai?.mood||e.mood);
+  $('statMood').textContent=recent.length?recent.slice(-3).join(' / '):'—';
+}
+function fmt(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+/* ============ 日历 ============ */
+let calView=new Date(); calView.setDate(1);
+function renderCal(){
+  const y=calView.getFullYear(), m=calView.getMonth();
+  $('calTitle').textContent=y+'年 '+(m+1)+'月';
+  const heads=['日','一','二','三','四','五','六'];
+  $('calHead').innerHTML=heads.map(h=>'<div class="cal-head">'+h+'</div>').join('');
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const written=new Set(entries.map(e=>e.date));
+  let html='';
+  for(let i=0;i<first;i++) html+='<div></div>';
+  for(let d=1; d<=days; d++){
+    const ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const cls='cal-day'+(written.has(ds)?' written':'')+(ds===todayStr()?' today':'');
+    html+='<div class="'+cls+'">'+d+'</div>';
+  }
+  $('calGrid').innerHTML=html;
+}
+$('calPrev').onclick=()=>{ calView.setMonth(calView.getMonth()-1); renderCal(); };
+$('calNext').onclick=()=>{ calView.setMonth(calView.getMonth()+1); renderCal(); };
+
+/* ============ 日记列表 ============ */
+function renderList(){
+  const box=$('diaryList');
+  if(!entries.length){ box.innerHTML='<div style="color:var(--sub);font-size:13px;padding:10px 0;">还没有日记，从今天开始写第一篇吧 ✍️</div>'; return; }
+  box.innerHTML=entries.slice().reverse().map(e=>
+    '<div class="diary-item" data-date="'+e.date+'">'+
+      '<div class="d-head"><span>'+e.date+'</span><span class="d-mood">'+(e.mood||'')+'</span></div>'+
+      '<div class="d-snip">'+escapeHtml(e.text.slice(0,80))+'</div>'+
+    '</div>'
+  ).join('');
+  box.querySelectorAll('.diary-item').forEach(el=>{
+    el.onclick=()=>openEntry(el.dataset.date);
+  });
+}
+function escapeHtml(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function openEntry(date){
+  const e=entries.find(x=>x.date===date); if(!e) return;
+  $('mDate').textContent=e.date+' · '+(e.mood||'未标记');
+  $('mBody').textContent=e.text;
+  const aiBox=$('mAi');
+  if(e.ai){
+    aiBox.style.display='block';
+    aiBox.innerHTML='<div style="width:100%;"><b style="font-size:13px;color:var(--sub);">当时的 AI 总结</b><div class="ai-out" style="margin-top:8px;">'+escapeHtml(formatAi(e.ai))+'</div></div>';
+  }else aiBox.style.display='none';
+  $('modalMask').classList.add('show');
+}
+$('mClose').onclick=()=>$('modalMask').classList.remove('show');
+$('modalMask').onclick=ev=>{ if(ev.target===$('modalMask')) $('modalMask').classList.remove('show'); };
+
+/* ============ Markdown 渲染（轻量级） ============ */
+function renderMarkdown(md){
+  let html = md
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  // 删掉所有 * 符号（不管是加粗还是斜体）
+  html = html.replace(/\*/g, '');
+  // 标题（## 开头的变成小标题）
+  html = html.replace(/^# (.*)$/gm, '<div style="color:var(--accent);font-size:16px;font-weight:700;margin:16px 0 8px;">$1</div>');
+  html = html.replace(/^## (.*)$/gm, '<div style="color:var(--accent);font-size:15px;font-weight:700;margin:14px 0 6px;">$1</div>');
+  // 列表项加缩进
+  html = html.replace(/^- (.*)$/gm, '<div style="margin-left:14px;">· $1</div>');
+  // 换行
+  html = html.replace(/\n/g, '<br>');
+  return '<div style="line-height:1.9;padding:4px 0;">'+html+'</div>';
+}
+
+/* ============ AI 大模型接入层（原生代理模式） ============ */
+const AI_KEY='xinji_ai_config';
+let aiConfig = JSON.parse(localStorage.getItem(AI_KEY)||'{"provider":"zhipu","apiKey":"","model":"glm-4-flash"}');
+// 从 app bundle 读取配置（原生层注入的 file://ai_config.json）
+(async function loadBundleConfig(){
+  try{
+    const res = await fetch('ai_config.json');
+    if(res.ok){
+      const cfg = await res.json();
+      if(cfg.apiKey){
+        aiConfig = cfg;
+        localStorage.setItem(AI_KEY, JSON.stringify(aiConfig));
+        console.log('[AI] 从 bundle 加载配置成功');
+      }
+    }
+  }catch(e){
+    console.log('[AI] bundle 配置读取失败:', e.message);
+  }
+})();
+
+const isNative = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge;
+
+// 原生层启动时注入配置
+window.__loadAIConfig = function(jsonStr){
+  try{
+    const cfg = JSON.parse(jsonStr);
+    if(cfg.apiKey){
+      aiConfig = cfg;
+      localStorage.setItem(AI_KEY, JSON.stringify(cfg));
+    }
+  }catch(e){}
+};
+window.__nativeConfigSaved = function(){
+  $('cfgStatus').textContent = '✔ 已保存，下次保存日记时会自动调用 AI';
+  $('cfgStatus').style.color = 'var(--accent2)';
+};
+
+// 大模型结果回调（原生层调用）
+window.__aiResult = function(aiText){
+  if(aiText){
+    // 真人级分析
+    const date=todayStr();
+    const idx=entries.findIndex(e=>e.date===date);
+    if(idx>=0){
+      entries[idx].ai = entries[idx].ai || {};
+      entries[idx].ai.deepAnalysis = aiText;
+      save();
+    }
+    $('aiOut').innerHTML = '<div style="white-space:pre-wrap;line-height:2;">'+aiText.replace(/\n/g,'<br>')+'</div>';
+    toast('AI 专家分析已生成 ✨');
+  }else{
+    // 失败：降级本地引擎
+    toast('AI 调用失败，已用本地引擎');
+  }
+};
+
+async function callAI(diaryText){
+  if(!aiConfig.apiKey){
+    console.log('[AI] apiKey 为空，跳过调用');
+    return null;
+  }
+  console.log('[AI] 开始调用，Key:', aiConfig.apiKey.substring(0,10)+'...');
+  const baseUrl = aiConfig.provider==='zhipu'
+    ? 'https://open.bigmodel.cn/api/paas/v4/chat/completions'
+    : aiConfig.provider==='dashscope'
+    ? 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+    : 'https://api.deepseek.com/chat/completions';
+
+  const systemPrompt = `你是一位有 15 年临床经验的资深心理咨询师（擅长 CBT 认知行为疗法 + 精神动力学）。现在请深度分析来访者的日记。
+
+**分析框架（严格按此输出）**：
+
+🫡 共情反馈
+用 2-3 句话接住来访者的情绪，让他感到被看见。不要用「你好」「我理解」这种客套话，直接回应他日记里最核心的情绪点。
+
+🔍 认知模式剖析
+- 识别来访者的自动化思维（例如：非黑即白、灾难化、过度概括、读心术、应该陈述、个人化）
+- 指出这些思维背后的核心信念（例如：「我不够好」「我必须讨好别人」）
+- 不要泛泛而谈，要引用日记里的原话作为证据
+
+👥 人物关系动力学
+- 如果日记提到了具体的人（伴侣/父母/同事/朋友），分析这段关系的动力模式
+- 指出来访者在这段关系中的角色（讨好者/指责者/受害者/拯救者）
+- 给出一个关系视角的重构（不是「谁对谁错」，而是「这个模式在重复什么」）
+
+💡 行动建议
+给出 2-3 个**今晚就能做**的具体行动，不是空话。
+- 每个建议要包含：做什么、为什么这么做、做完后的感受预期
+- 难度要低（5 分钟内能完成），不要写「建议你去看心理医生」这种
+
+🌱 一句话力量
+用一句有温度的话收尾，像咨询师在咨询结束时说的最后一句话。
+
+**语气要求**：
+- 像朋友在深夜跟你聊天，不是像专家在开讲座
+- 用「你」直接对话，不要用「来访者」「当事人」
+- 避免「专家A/B/C」这种开会式格式
+- 中文输出，不要英文
+- 不要用任何 Markdown 符号（不要 * 号、不要 # 号、不要 - 列表符号），直接用纯文本分段`;
+
+  try{
+    const res = await fetch(baseUrl, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiConfig.apiKey},
+      body:JSON.stringify({
+        model: aiConfig.model || 'glm-4-flash',
+        messages:[
+          {role:'system', content: systemPrompt},
+          {role:'user', content: '请分析这篇日记：\n\n'+diaryText}
+        ],
+        temperature:0.7, max_tokens:1500
+      })
+    });
+    console.log('[AI] 响应状态:', res.status);
+    if(!res.ok){
+      const errText = await res.text();
+      console.log('[AI] 错误:', errText);
+      return null;
+    }
+    const data = await res.json();
+    console.log('[AI] 成功返回');
+    return data.choices[0].message.content;
+  }catch(e){
+    console.log('[AI] 异常:', e.message);
+    return null;
+  }
+}
+
+/* 设置弹窗 */
+$('btnSettings').onclick=()=>{
+  $('mAi').style.display='none';
+  $('mDate').textContent='⚙️ AI 设置';
+  $('mBody').innerHTML=`
+    <div style="font-size:14px;line-height:1.9;">
+      <p style="margin-bottom:12px;">填入 API Key 后，保存日记时会自动调用大模型给出「真人级」深度分析。<br>
+      <span style="color:var(--sub);font-size:12px;">不填则使用本地 CBT 引擎（也能用，但深度有限）。</span></p>
+
+      <label style="font-weight:600;">服务商</label>
+      <select id="cfgProvider" style="width:100%;padding:8px;margin:6px 0 12px;border:1px solid var(--line);border-radius:8px;">
+        <option value="zhipu">智谱 GLM（免费，推荐）</option>
+        <option value="dashscope">通义千问（阿里云）</option>
+        <option value="deepseek">DeepSeek</option>
+      </select>
+
+      <label style="font-weight:600;">API Key</label>
+      <input id="cfgKey" type="password" placeholder="粘贴你的 API Key" style="width:100%;padding:8px;margin:6px 0 4px;border:1px solid var(--line);border-radius:8px;">
+      <div style="font-size:12px;color:var(--sub);margin-bottom:12px;">
+        💡 智谱免费 Key 申请：<a href="https://open.bigmodel.cn" target="_blank">open.bigmodel.cn</a> → 注册 → 控制台 → API Keys
+      </div>
+
+      <label style="font-weight:600;">模型</label>
+      <input id="cfgModel" placeholder="glm-4-flash" style="width:100%;padding:8px;margin:6px 0 16px;border:1px solid var(--line);border-radius:8px;">
+
+      <button class="btn" id="cfgSave" style="width:100%;">保存设置</button>
+      <div id="cfgStatus" style="margin-top:10px;font-size:13px;color:var(--sub);"></div>
+    </div>
+  `;
+  // 回填当前配置
+  $('cfgProvider').value = aiConfig.provider;
+  $('cfgKey').value = aiConfig.apiKey;
+  $('cfgModel').value = aiConfig.model;
+
+  $('cfgSave').onclick=()=>{
+    aiConfig = {
+      provider: $('cfgProvider').value,
+      apiKey: $('cfgKey').value.trim(),
+      model: $('cfgModel').value.trim() || 'glm-4-flash'
+    };
+    localStorage.setItem(AI_KEY, JSON.stringify(aiConfig));
+    // 同步给原生层（序列化成字符串，避免 WKWebView dict 序列化问题）
+    if(isNative){
+      window.webkit.messageHandlers.nativeBridge.postMessage('CONFIG:'+JSON.stringify(aiConfig));
+    }else{
+      window.__nativeConfigSaved && window.__nativeConfigSaved();
+    }
+    // 显示保存成功提示
+    $('cfgStatus').innerHTML='<span style="color:#52c41a;">✔ 已保存</span>';
+    setTimeout(()=>{
+      $('cfgStatus').innerHTML='';
+    }, 2000);
+    // 自动关闭弹窗
+    setTimeout(()=>{
+      $('modalMask').classList.remove('show');
+    }, 800);
+  };
+  $('modalMask').classList.add('show');
+};
+
+/* ============ 编辑器 ============ */
+let curMood='';
+$('moodRow').querySelectorAll('.chip').forEach(ch=>{
+  ch.onclick=()=>{
+    $('moodRow').querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    ch.classList.add('active'); curMood=ch.dataset.mood;
+    runLiveAnalysis();  // 切心情标签也实时刷新分析
+  };
+});
+$('editor').addEventListener('input',()=>{
+  $('wordCount').textContent=$('editor').value.length+' 字';
+  // 实时分析（debounce 300ms，避免输入卡顿）
+  clearTimeout(window._liveT);
+  window._liveT=setTimeout(runLiveAnalysis, 300);
+});
+
+/* ====== 实时深度分析（边写边出） ====== */
+function runLiveAnalysis(){
+  const text=$('editor').value.trim();
+  const out=$('aiOut');
+  if(text.length<10){
+    out.innerHTML='<span class="empty">写下 10 个字以上，这里会实时给出深度分析……</span>';
+    return;
+  }
+  // 临时构造一个 entry 跑完整分析
+  const fakeEntry={date:todayStr(), mood:'', text, ts:Date.now(), ai:{}};
+  const ana=analyze(text);
+  const mood=curMood||ana.moodGuessed;
+  fakeEntry.ai={
+    mood, moodGuessed:ana.moodGuessed,
+    topics:ana.topics, summary:ana.summary,
+    distortions:ana.distortions, persons:ana.persons,
+    domains:ana.domains,
+    tips:[]
+  };
+  fakeEntry.ai.tips=advise(fakeEntry, entries);
+  out.innerHTML=formatAi(fakeEntry.ai);
+}
+$('btnClear').onclick=()=>{
+  $('editor').value=''; $('wordCount').textContent='0 字';
+  $('aiOut').innerHTML='<span class="empty">写下 10 个字以上，这里会实时给出深度分析……</span>';
+};
+
+function formatAi(ai){
+  let out='';
+  // 专家标签
+  if(ai.domains && ai.domains.length>0){
+    out+='🏥 **专家会诊**：'+ai.domains.slice(0,2).map(d=>d.name).join(' + ')+'\n\n';
+  }
+  out+='📝 今日总结：'+ai.summary+'\n\n';
+  out+='😊 情绪判断：<span class="mood-badge">'+ai.mood+'</span>'+(ai.moodGuessed!==ai.mood?'（推测为「'+ai.moodGuessed+'」）':'')+'\n';
+  out+='🏷️ 涉及主题：'+(ai.topics.length?ai.topics.map(t=>'#'+t).join('  '):'日常')+'\n\n';
+  out+='💡 专家建议：\n'+ai.tips.map(t=>'· '+t).join('\n');
+  return out;
+}
+
+$('btnSave').onclick=async ()=>{
+  const text=$('editor').value.trim();
+  if(!text){ toast('先写点内容再保存哦 ✍️'); return; }
+  const date=todayStr();
+  const ana=analyze(text);
+  const mood=curMood||ana.moodGuessed;
+  const entry={date, mood, text, ts:Date.now()};
+  entry.ai={
+    mood, moodGuessed:ana.moodGuessed,
+    topics:ana.topics, summary:ana.summary,
+    distortions:ana.distortions, persons:ana.persons,
+    domains:ana.domains,
+    tips:[]
+  };
+  entry.ai.tips=advise(entry, entries);
+
+  // ====== 尝试调用大模型（真人级分析） ======
+  const saveBtn=$('btnSave');
+  saveBtn.disabled=true;
+  saveBtn.textContent='⏳ 正在分析中...';
+  $('aiOut').innerHTML='<span class="empty">🤖 正在调用 AI 专家分析中……（约需 5-10 秒）</span>';
+
+  const aiResult = await callAI(text);
+  saveBtn.disabled=false;
+  saveBtn.textContent='保存并获得总结 ✨';
+
+  if(aiResult){
+    entry.ai.deepAnalysis = aiResult;
+    $('aiOut').innerHTML = renderMarkdown(aiResult);
+    toast('✅ AI 专家分析已生成');
+  }else{
+    // 降级本地引擎
+    $('aiOut').innerHTML=formatAi(entry.ai);
+    if(!aiConfig.apiKey){
+      toast('⚠️ 未配置 API Key，使用本地引擎（点⚙️设置填入Key可启用AI）');
+    }else{
+      toast('⚠️ AI 调用失败，已用本地引擎');
+    }
+  }
+
+  // 覆盖当天
+  const idx=entries.findIndex(e=>e.date===date);
+  if(idx>=0) entries[idx]=entry; else entries.push(entry);
+  save();
+
+  // 重置
+  $('editor').value=''; $('wordCount').textContent='0 字';
+  $('moodRow').querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  curMood='';
+
+  renderStats(); renderCal(); renderList();
+};
+
+/* ============ 重新分析按钮 ============ */
+$('btnRefreshAnalysis').onclick=async ()=>{
+  const today = todayStr();
+  const todayEntry = entries.find(e=>e.date===today);
+  if(!todayEntry){ toast('今天还没写日记哦，先写一段再分析'); return; }
+  const btn = $('btnRefreshAnalysis');
+  btn.disabled = true;
+  btn.textContent = '⏳ 分析中...';
+  $('aiOut').innerHTML='<span class="empty">🤖 正在调用 AI 专家重新分析中……（约需 5-10 秒）</span>';
+  const aiResult = await callAI(todayEntry.text);
+  btn.disabled = false;
+  btn.textContent = '🔄 重新分析';
+  if(aiResult){
+    todayEntry.ai.deepAnalysis = aiResult;
+    $('aiOut').innerHTML = renderMarkdown(aiResult);
+    save();
+    toast('✅ 已重新分析');
+  }else{
+    toast('⚠️ 重新分析失败，检查网络或 Key');
+  }
+};
+
+/* ============ 周报 ============ */
+$('btnWeekly').onclick=()=>{
+  if(entries.length<2){ toast('至少写 2 篇日记才能生成周报哦'); return; }
+  const recent=entries.slice(-7);
+  const moodCount={}; recent.forEach(e=>{ moodCount[e.ai?.mood||e.mood]=(moodCount[e.ai?.mood||e.mood]||0)+1; });
+  const topMood=Object.entries(moodCount).sort((a,b)=>b[1]-a[1])[0];
+  const allTopics={};
+  recent.forEach(e=>(e.ai?.topics||[]).forEach(t=>allTopics[t]=(allTopics[t]||0)+1));
+  const topicStr=Object.entries(allTopics).sort((a,b)=>b[1]-a[1]).map(t=>t[0]).join('、')||'日常';
+  const totalWords=recent.reduce((s,e)=>s+e.text.length,0);
+
+  let report='📊 近 '+recent.length+' 篇日记周报\n\n';
+  report+='主导情绪：'+topMood[0]+'（出现 '+topMood[1]+' 天）\n';
+  report+='关注主题：'+topicStr+'\n';
+  report+='累计字数：'+totalWords+' 字\n\n';
+  report+='本周回顾：\n';
+  recent.forEach(e=>{ report+='· '+e.date+' ['+(e.ai?.mood||e.mood)+'] '+(e.ai?.summary||e.text.slice(0,30))+'\n'; });
+  report+='\n下周建议：\n';
+  report+=topMood[0]==='焦虑'||topMood[0]==='疲惫'
+    ?'· 优先给自己安排「留白时间」，不要把每天填满。\n· 挑一件最想推进的事，拆成 30 分钟可完成的小块。'
+    :topMood[0]==='开心'||topMood[0]==='感恩'
+    ?'· 状态很好，可以尝试一件稍微有挑战的事。\n· 记得把好状态分享出去。'
+    :'· 先稳定作息与运动，情绪会随身体一起改善。\n· 每天留 10 分钟做一件让自己开心的小事。';
+
+  $('mDate').textContent='📅 周报';
+  $('mBody').textContent=report;
+  $('mAi').style.display='none';
+  $('modalMask').classList.add('show');
+};
+
+/* ============ 深度人格分析 ============ */
+$('btnPersona').onclick=()=>{
+  const n=entries.length;
+  const box=$('modalMask');
+  $('mDate').textContent='🧠 深度人格分析报告';
+
+  // 0 篇才提示；1 篇就给出初版画像（标注参考性）
+  if(n===0){
+    $('mAi').style.display='none';
+    $('mBody').innerHTML=
+      '<div style="line-height:2;font-size:14px;">📭 还没有日记可分析。<br><br>先写一篇，保存后再来点「深度分析」，就能看到基于你这篇的即时画像。</div>';
+    box.classList.add('show');
+    return;
+  }
+
+  // ====== 1. 基础统计 ======
+  const allText=entries.map(e=>e.text).join('\n');
+  const avgLen=Math.round(entries.reduce((s,e)=>s+e.text.length,0)/n);
+  const moodCount={}; entries.forEach(e=>{ const m=e.ai?.mood||e.mood; moodCount[m]=(moodCount[m]||0)+1; });
+  const positive=['开心','平静','感恩'];
+  const negative=['难过','焦虑','疲惫'];
+  const posN=Object.entries(moodCount).filter(([k])=>positive.includes(k)).reduce((s,[,v])=>s+v,0);
+  const negN=Object.entries(moodCount).filter(([k])=>negative.includes(k)).reduce((s,[,v])=>s+v,0);
+  const ratioPos=posN/Math.max(posN+negN,1); // 0~1
+
+  // ====== 2. 表达风格信号 ======
+  const signals={
+    introspective:/(我觉得|我想|反思|思考|其实|内心|意义|自己|为什么|纠结)/g,
+    social:/(朋友|家人|爸妈|对象|聊天|聚|约|同事|他们|一起)/g,
+    action:/(完成|搞定|做了|开始|计划|目标|坚持|任务|推进|完成了)/g,
+    worry:/(担心|怕|焦虑|压力|累|烦|迷茫|不知道|希望|期望)/g,
+    gratitude:/(感谢|感恩|幸运|温暖|幸福|谢谢|美好|感动)/g
+  };
+  const sigCount={};
+  for(const [k,re] of Object.entries(signals)){
+    const m=allText.match(re);
+    sigCount[k]=m?m.length:0;
+  }
+  const totalHits=Math.max(Object.values(sigCount).reduce((a,b)=>a+b,0),1);
+
+  // ====== 3. 五维人格分数（0-100） ======
+  const dims=[
+    {name:'情绪稳定性', score:Math.round(40+ratioPos*45),  note:'正面情绪占比 '+Math.round(ratioPos*100)+'%'},
+    {name:'内省深度',   score:Math.round(Math.min(100,(sigCount.introspective/totalHits)*140)), note:'内省类表达 '+sigCount.introspective+' 次'},
+    {name:'社交能量',   score:Math.round(Math.min(100,(sigCount.social/totalHits)*160)),       note:'人际类表达 '+sigCount.social+' 次'},
+    {name:'行动倾向',   score:Math.round(Math.min(100,(sigCount.action/totalHits)*160)),       note:'行动类表达 '+sigCount.action+' 次'},
+    {name:'乐观底色',   score:Math.round(Math.min(100,ratioPos*70+(sigCount.gratitude/totalHits)*40)), note:'感恩/庆幸类 '+sigCount.gratitude+' 次'},
+    {name:'焦虑倾向',   score:Math.round(Math.min(100,(sigCount.worry/totalHits)*160)),         note:'担忧类表达 '+sigCount.worry+' 次'}
+  ];
+
+  // ====== 4. MBTI 推测（基于信号，明确标注为"推测"） ======
+  let E=sigCount.social, I=sigCount.introspective;
+  let S=avgLen<60?1:0, N=avgLen>=60?1:0;
+  let T=sigCount.action, F=sigCount.gratitude+sigCount.introspective;
+  let J=sigCount.action, P=sigCount.worry;
+  const mbti=(I>E?'I':'E')+(N>S?'N':'S')+(F>T?'F':'T')+(J>P?'J':'P');
+
+  // ====== 5. 关键洞察（基于真实证据） ======
+  const insights=[];
+  if(ratioPos>0.6) insights.push('你整体情绪底色偏积极，即使遇到压力，恢复能力看起来不错。');
+  else if(ratioPos<0.4) insights.push('近期情绪偏低的比例较高，建议优先关注睡眠、运动和社交三件基础事。');
+  if(sigCount.introspective>3) insights.push('你有较强的内省习惯，倾向于从经历中提炼意义 —— 这是成长型思维的典型特征。');
+  if(sigCount.worry>sigCount.action) insights.push('「想」比「做」多：日记里担忧的表达明显多于行动描述，说明你容易在脑中预演困难，下一步是把最大的担心拆成一个小行动。');
+  if(sigCount.social>sigCount.introspective) insights.push('你的能量多来自人际连接，独处太久可能反而低落。');
+  if(avgLen>200) insights.push('你的表达密度较高，善于把感受写细 —— 这种自我觉察本身就是很好的心理资源。');
+
+  // ====== 6. 生成报告 HTML ======
+  let html='';
+  html+='<div style="text-align:center;margin-bottom:14px;">';
+  html+='<div style="font-size:13px;color:var(--sub);margin-bottom:6px;">基于 '+n+' 篇日记的推测画像（'+(n<3?'初版参考，随日记增多会更准':'MBTI 仅为参考')+'）</div>';
+  html+='<span class="mbti-badge">'+mbti+'</span>';
+  html+='</div>';
+
+  html+='<div class="dim-grid">';
+  dims.forEach(d=>{
+    html+='<div class="dim"><b>'+d.name+'</b> <span style="float:right;">'+d.score+'</span>';
+    html+='<div class="bar"><i style="width:'+d.score+'%"></i></div>';
+    html+='<small>'+d.note+'</small></div>';
+  });
+  html+='</div>';
+
+  html+='<h3 style="margin:16px 0 6px;font-size:14px;">🔍 关键洞察（基于你日记里的真实用词）</h3>';
+  html+='<ul class="insight-list">';
+  insights.forEach(t=>html+='<li>'+t+'</li>');
+  html+='</ul>';
+
+  html+='<div class="honest-note">';
+  html+='⚠️ 本报告由本地关键词统计生成，不是心理测评。样本越多越准；如果某条洞察与你真实感受不符，请以你自己的感受为准。继续写日记，分析会逐步贴近真实的你。';
+  html+='</div>';
+
+  $('mAi').style.display='none';
+  $('mBody').innerHTML=html;
+  box.classList.add('show');
+};
+
+/* ============ 导入导出 ============ */
+$('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='心记日记_'+todayStr()+'.json';
+  a.click();
+  toast('已导出 📥');
+};
+$('btnImport').onclick=()=>{
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='.json';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const data=JSON.parse(r.result);
+        if(Array.isArray(data)){ entries=data; save(); renderAll(); toast('导入成功 ✔'); }
+        else toast('文件格式不对');
+      }catch(e){ toast('解析失败'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+};
+
+/* ============ 启动 ============ */
+function renderAll(){ renderStats(); renderCal(); renderList(); }
+$('todayPill').textContent=new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+renderAll();
+</script>
+</body>
+</html>

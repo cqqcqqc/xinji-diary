@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# 敏感数据（绝不提交）
+XinjiDiary.app/Contents/Resources/ai_config.json
+ai_config.json
+ai_config.js
+
+# 编译产物（保留源码，不提交二进制）
+XinjiDiary.app/Contents/MacOS/XinjiDiary
+
+# 日志
+*.log
